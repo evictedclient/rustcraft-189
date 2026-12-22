@@ -30,6 +30,7 @@ bytemuck.workspace = true
 clap.workspace = true
 futures.workspace = true
 glam.workspace = true
+image.workspace = true
 pollster.workspace = true
 rand.workspace = true
 reqwest.workspace = true
@@ -42,3 +43,6 @@ tracing-subscriber.workspace = true
 uuid.workspace = true
 wgpu.workspace = true
 winit.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
