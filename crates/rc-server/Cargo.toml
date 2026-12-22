@@ -16,14 +16,13 @@ path = "src/lib.rs"
 [dependencies]
 rc-core.workspace = true
 rc-world.workspace = true
-rc-nbt.workspace = true
 rc-proto.workspace = true
 rc-physics.workspace = true
-rc-game.workspace = true
-rc-entity.workspace = true
 anyhow.workspace = true
 clap.workspace = true
+glam.workspace = true
 rand.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -31,3 +30,6 @@ tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
