@@ -1039,7 +1039,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires rc-nbt merge"]
     fn create_save_reopen_round_trip() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("roundtrip");

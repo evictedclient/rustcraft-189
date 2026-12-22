@@ -2490,6 +2490,7 @@ dependencies = [
 name = "rc-physics"
 version = "0.1.0"
 dependencies = [
+ "glam",
  "rc-core",
  "thiserror 1.0.69",
  "tracing",
@@ -2505,7 +2506,6 @@ dependencies = [
  "num-bigint",
  "rand 0.8.8",
  "rc-core",
- "rc-nbt",
  "rsa",
  "serde",
  "serde_json",
@@ -2529,10 +2529,12 @@ dependencies = [
  "rc-core",
  "rc-resources",
  "rc-world",
+ "tempfile",
  "thiserror 1.0.69",
  "tracing",
  "wgpu",
  "winit",
+ "zip",
 ]
 
 [[package]]

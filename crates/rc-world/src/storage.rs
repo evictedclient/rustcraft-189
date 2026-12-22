@@ -799,7 +799,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires rc-nbt merge"]
     fn region_round_trip_uses_anvil_files() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("world");
@@ -821,7 +820,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires rc-nbt merge"]
     fn read_only_storage_rejects_writes() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("ro");
