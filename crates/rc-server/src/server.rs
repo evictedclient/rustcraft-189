@@ -211,15 +211,22 @@ async fn handle_connection(shared: Arc<Shared>, mut stream: TcpStream, peer: Soc
     }
 
     let wire = Wire::new(stream);
-    match tokio::time::timeout(Duration::from_secs(60), handle_client(shared, wire)).await {
-        Ok(Ok(())) => {}
-        Ok(Err(e)) => debug!("connection {peer} ended: {e:#}"),
-        Err(_) => debug!("connection {peer} timed out"),
+    match handle_client(shared, wire).await {
+        Ok(()) => {}
+        Err(e) => debug!("connection {peer} ended: {e:#}"),
     }
 }
 
 async fn handle_client(shared: Arc<Shared>, mut wire: Wire) -> Result<()> {
-    let handshake = match wire.read_serverbound(State::Handshaking).await? {
+    // Timeouts protect the handshake and login exchange only. Once a player
+    // reaches Play state, the keep-alive timeout owns the connection lifetime.
+    let handshake = match tokio::time::timeout(
+        Duration::from_secs(30),
+        wire.read_serverbound(State::Handshaking),
+    )
+    .await
+    .context("handshake timed out")??
+    {
         ServerboundPacket::Handshaking(packets::handshaking::serverbound::Packet::SetProtocol(
             handshake,
         )) => handshake,
@@ -228,7 +235,15 @@ async fn handle_client(shared: Arc<Shared>, mut wire: Wire) -> Result<()> {
     match handshake.next_state {
         1 => status_phase(&shared, &mut wire).await,
         2 => {
-            login_phase(shared, wire, handshake.protocol_version).await?;
+            let login = tokio::time::timeout(
+                Duration::from_secs(60),
+                login_phase(shared.clone(), wire, handshake.protocol_version),
+            )
+            .await
+            .context("login timed out")?;
+            if let Some((wire, username, uuid)) = login? {
+                play_phase(shared, wire, username, uuid).await?;
+            }
             Ok(())
         }
         other => bail!("invalid handshake next state {other}"),
@@ -329,12 +344,16 @@ async fn authenticate_mojang(username: &str, hash: &str) -> Result<Option<(Uuid,
     Ok(Some((uuid, profile.name)))
 }
 
-async fn login_phase(shared: Arc<Shared>, mut wire: Wire, protocol_version: i32) -> Result<()> {
+async fn login_phase(
+    shared: Arc<Shared>,
+    mut wire: Wire,
+    protocol_version: i32,
+) -> Result<Option<(Wire, String, Uuid)>> {
     if protocol_version != PROTOCOL_VERSION {
         let _ = wire
             .write_clientbound(&login_disconnect("Outdated client! Please use 1.8.9"))
             .await;
-        return Ok(());
+        return Ok(None);
     }
     let login_packet =
         match tokio::time::timeout(Duration::from_secs(30), wire.read_serverbound(State::Login))
@@ -350,7 +369,7 @@ async fn login_phase(shared: Arc<Shared>, mut wire: Wire, protocol_version: i32)
         let _ = wire
             .write_clientbound(&login_disconnect("Invalid username"))
             .await;
-        return Ok(());
+        return Ok(None);
     }
 
     let uuid;
@@ -384,7 +403,7 @@ async fn login_phase(shared: Arc<Shared>, mut wire: Wire, protocol_version: i32)
                     let _ = wire
                         .write_clientbound(&login_disconnect("Failed to verify username!"))
                         .await;
-                    return Ok(());
+                    return Ok(None);
                 }
             };
         wire.enable_encryption(&secret)?;
@@ -398,7 +417,7 @@ async fn login_phase(shared: Arc<Shared>, mut wire: Wire, protocol_version: i32)
                 let _ = wire
                     .write_clientbound(&login_disconnect("Failed to verify username!"))
                     .await;
-                return Ok(());
+                return Ok(None);
             }
             Err(e) => {
                 warn!("Mojang authentication failed for {username}: {e}");
@@ -407,7 +426,7 @@ async fn login_phase(shared: Arc<Shared>, mut wire: Wire, protocol_version: i32)
                         "Authentication servers are down. Please try again later.",
                     ))
                     .await;
-                return Ok(());
+                return Ok(None);
             }
         }
     } else {
@@ -427,13 +446,13 @@ async fn login_phase(shared: Arc<Shared>, mut wire: Wire, protocol_version: i32)
         let _ = wire
             .write_clientbound(&login_disconnect("The server is full!"))
             .await;
-        return Ok(());
+        return Ok(None);
     }
     if duplicate_name {
         let _ = wire
             .write_clientbound(&login_disconnect("You are already online!"))
             .await;
-        return Ok(());
+        return Ok(None);
     }
 
     if let Some(threshold) = shared.config.compression_threshold {
@@ -453,7 +472,20 @@ async fn login_phase(shared: Arc<Shared>, mut wire: Wire, protocol_version: i32)
     ))
     .await?;
 
-    play_phase(shared, wire, username, uuid).await
+    Ok(Some((wire, username, uuid)))
+}
+
+/// Removes the player from the core on every exit path, including task
+/// cancellation or panic, so a dropped connection never leaves a ghost player.
+struct PlayGuard {
+    shared: Arc<Shared>,
+    entity_id: i32,
+}
+
+impl Drop for PlayGuard {
+    fn drop(&mut self) {
+        lock_core(&self.shared).remove_player(self.entity_id);
+    }
 }
 
 async fn play_phase(shared: Arc<Shared>, wire: Wire, username: String, uuid: Uuid) -> Result<()> {
@@ -464,6 +496,10 @@ async fn play_phase(shared: Arc<Shared>, wire: Wire, username: String, uuid: Uui
         core.add_player(username.clone(), uuid, out_tx)
     };
     info!("player {username} ({entity_id}) entered play state");
+    let _guard = PlayGuard {
+        shared: shared.clone(),
+        entity_id,
+    };
 
     // Writer task: drains the player's outbound queue until the core drops the
     // sender (disconnect/timeout/shutdown) and then closes the write half.

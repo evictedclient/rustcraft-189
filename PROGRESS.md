@@ -22,14 +22,22 @@ Newest entries are at the top. Each entry records what changed and how it was ch
 - `rc-game` (42 tests): item stacks, inventories and click logic, all 1031 loaded recipes (818 shaped, 213 shapeless), furnace/smelting, enchantment table and anvil logic, 23 potions and status effects, attributes, food/hunger.
 - `rc-resources` + `rc-render` CPU layer (6 + real assets): resource-pack/JAR reading, 457 atlas textures from the real 1.8.9 JAR, block mappings, sound definitions, chunk mesher with AO/light, camera/frustum, UI draw list, bitmap font.
 
+### Post-audit fixes (2026-12-22)
+
+- `rc-server`: the 60-second connection timeout wrapped the whole connection, including Play state, so every session died at 60 seconds and the player was left behind as a ghost (blocking reconnects with the same name). Timeouts now cover only the handshake (30 s) and login (60 s); Play state is governed by keep-alives. A `PlayGuard` removes the player on every exit path, including task cancellation. Verified with a new ignored 65-second test (`long_play_session_outlives_login_timeout_and_cleans_up`) that passed locally.
+- `rc-proto`: NBT skipping depth limit reduced from 512 to 64 to match `rc-nbt`; the recursive skipper no longer overflows the 2 MiB test stack on macOS with 600-deep nested NBT.
+- `rc-server`: block placement outside creative mode now validates the client's held item against the server-side hotbar slot; `SetCreativeSlot` is ignored for non-creative players; admin commands (`/time`, `/gamemode`, `/tp`) require creative or spectator mode. Covered by two new integration tests.
+- CI: added `libasound2-dev` and `pkg-config` installation for Ubuntu (needed by `alsa-sys` from rodio); the test step now runs `--lib --bins --tests` because `cargo test --all-targets` tried to execute the criterion bench with `--test-threads`, and a separate step compiles the benches.
+- Docs: fixed the ignored-test note and labelled the GUI smoke launch as agent-reported.
+
 ### Verification after merge
 
-- `cargo test --workspace`: 463 passed, 0 failed, 4 ignored.
+- `cargo test --workspace`: 465 passed, 0 failed, 5 ignored (ignored: GPU/real-asset tests and the 65-second server session test, which passed when run with `--ignored`).
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - `cargo fmt --all -- --check`: clean (after formatting `rc-core` and other crates).
 - `rustcraft --self-test`: PASS.
 - Fixed a flaky server integration test that read only 10 packets while chunk streaming could deliver more before the awaited `PlayerInfo`; packet limits raised to 200 and reran `rc-server` tests 3 times green.
-- GitHub Actions previously failed at the format step on commits before the format pass; the workflow has not yet been observed green after the fix.
+- Earlier GitHub Actions runs failed on formatting, the missing Ubuntu ALSA headers, the macOS stack overflow and the bench target under `cargo test --all-targets`. All four causes are fixed; the run for the fix commit is the one to check in the Actions tab.
 
 ## Earlier (2026-12-21 / setup)
 

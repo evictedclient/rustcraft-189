@@ -1,6 +1,6 @@
 # Feature Parity Checklist
 
-Legend: `[x]` implemented and checked by a test or observed run; `[~]` partial; `[ ]` not done. Evidence is named next to each entry. This file must stay truthful: do not mark an item `[x]` without a test or observed run. As of 2026-12-22 the workspace passes 463 tests with 4 ignored (GPU adapter / local reference assets), clippy and fmt are clean, and `rustcraft --self-test` passes.
+Legend: `[x]` implemented and checked by a test or observed run; `[~]` partial; `[ ]` not done. Evidence is named next to each entry. This file must stay truthful: do not mark an item `[x]` without a test or observed run. As of 2026-12-22 the workspace passes 465 tests with 5 ignored (GPU adapter, local reference assets, and a 65-second server session test that passes when run with `--ignored`), clippy and fmt are clean, and `rustcraft --self-test` passes.
 
 ## Core and data
 
@@ -62,7 +62,7 @@ Legend: `[x]` implemented and checked by a test or observed run; `[~]` partial; 
 
 - [~] Inventory, hotbar, crafting grid, furnace, chest, enchanting table - `rc-game` logic and click tests; client has hotbar only, no container screens; server inventory handling is minimal
 - [x] All 1.8.9 crafting recipes from loaded data (1031 recipes in 218 groups) - `rc-game` tests; parity report
-- [~] Mining and placing blocks with tool tiers and drops - server reach/time/placement and broadcast tested; drops and tool tiers not on server
+- [~] Mining and placing blocks with tool tiers and drops - server reach/time/placement and broadcast tested, including rejection of survival placement with an empty server-side hotbar; drops and tool tiers not on server
 - [~] Survival, Creative, Adventure, Spectator - modes, abilities and creative/survival break rules tested; spectator behaviour partial
 - [~] Combat, damage, armor, invulnerability frames, knockback - `rc-entity` and `rc-game` logic tests; server PvP not implemented
 - [x] Enchantments and anvil logic - `rc-game` tests (logic only, no UI)
@@ -70,7 +70,7 @@ Legend: `[x]` implemented and checked by a test or observed run; `[~]` partial; 
 - [ ] Redstone, pistons, dispensers, hoppers, comparators
 - [~] Railways, boats, minecarts - `rc-entity` boat/minecart motion tests; rails and world integration missing
 - [ ] Villagers and trading
-- [~] Commands, achievements, statistics - server chat commands `/seed /list /time /gamemode /tp /help`; achievements and statistics missing
+- [~] Commands, achievements, statistics - server chat commands `/seed /list /time /gamemode /tp /help` (admin commands limited to creative/spectator, tested); achievements and statistics missing
 - [ ] Nether portals and End portal
 
 ## Entities
@@ -101,8 +101,8 @@ Legend: `[x]` implemented and checked by a test or observed run; `[~]` partial; 
 - [~] Dedicated server CLI, config, console - `rustcraft-server` CLI flags and `--help` work; no interactive console
 - [x] Integrated single-player server - `rustcraft --self-test` and client integration test
 - [ ] LAN discovery and broadcast
-- [x] Player sessions, movement validation, chunk streaming - `rc-server` integration tests; client self-test
-- [~] Server-side block edits, inventory, chat - block dig/place/chat tested; inventory transactions partial
+- [x] Player sessions, movement validation, chunk streaming - `rc-server` integration tests (including a 65-second session and disconnect cleanup); client self-test
+- [~] Server-side block edits, inventory, chat - block dig/place/chat tested; survival placement validates the server-side held slot and rejects creative-slot injection; inventory transactions partial
 - [ ] Mob spawning and simulation
 - [x] World saving, shutdown safety - persistence and restart tests in `rc-server`; self-test save
 - [~] Online-mode authentication - encryption request/auth code exists; not verified against live Mojang sessions

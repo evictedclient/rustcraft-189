@@ -650,3 +650,174 @@ async fn integrated_server_runs_on_loopback() {
     assert_eq!(server.online_players(), 1);
     server.shutdown().await.unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn survival_block_place_requires_server_side_item() {
+    let server = ServerHandle::start(test_config()).await.unwrap();
+    let addr = server.local_addr();
+    let (mut steve, login, spawn) = connect_player(addr, "Steve").await;
+    assert_eq!(login.game_mode, 0);
+    read_until(&mut steve, 200, |packet| {
+        matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
+    })
+    .await;
+    let target = spawn.offset(0, 2, 0);
+
+    // Claim to hold stone while the server-side inventory is empty.
+    send_play(
+        &mut steve,
+        sbk::Packet::BlockPlace(sbk::BlockPlace {
+            location: target,
+            direction: 0,
+            held_item: Slot::new(1, 64, 0),
+            cursor_x: 8,
+            cursor_y: 8,
+            cursor_z: 8,
+        }),
+    )
+    .await;
+
+    // A survival player also cannot inject a slot through SetCreativeSlot.
+    send_play(
+        &mut steve,
+        sbk::Packet::SetCreativeSlot(sbk::SetCreativeSlot {
+            slot: 36,
+            item: Slot::new(1, 64, 0),
+        }),
+    )
+    .await;
+    send_play(
+        &mut steve,
+        sbk::Packet::BlockPlace(sbk::BlockPlace {
+            location: target,
+            direction: 0,
+            held_item: Slot::new(1, 64, 0),
+            cursor_x: 8,
+            cursor_y: 8,
+            cursor_z: 8,
+        }),
+    )
+    .await;
+
+    // Packets from one player are handled in order, so any BlockChange for
+    // the target would arrive before this /seed reply.
+    send_play(
+        &mut steve,
+        sbk::Packet::Chat(sbk::Chat {
+            message: String::from("/seed"),
+        }),
+    )
+    .await;
+    let seen = read_until(&mut steve, 200, |packet| {
+        matches!(
+            packet,
+            ClientboundPacket::Play(cbk::Packet::Chat(chat)) if chat.message.contains("Seed:")
+        )
+    })
+    .await;
+    assert!(
+        !seen.iter().any(|packet| matches!(
+            packet,
+            ClientboundPacket::Play(cbk::Packet::BlockChange(change)) if change.location == target
+        )),
+        "survival placement with an empty server inventory must be rejected"
+    );
+    server.shutdown().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn survival_players_cannot_use_admin_commands() {
+    let server = ServerHandle::start(test_config()).await.unwrap();
+    let addr = server.local_addr();
+    let (mut steve, _login, _spawn) = connect_player(addr, "Steve").await;
+    read_until(&mut steve, 200, |packet| {
+        matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
+    })
+    .await;
+    send_play(
+        &mut steve,
+        sbk::Packet::Chat(sbk::Chat {
+            message: String::from("/gamemode creative"),
+        }),
+    )
+    .await;
+    let seen = read_until(&mut steve, 200, |packet| {
+        matches!(
+            packet,
+            ClientboundPacket::Play(cbk::Packet::Chat(chat))
+                if chat.message.contains("do not have permission")
+        )
+    })
+    .await;
+    assert!(
+        !seen.iter().any(|packet| matches!(
+            packet,
+            ClientboundPacket::Play(cbk::Packet::GameStateChange(_))
+        )),
+        "a survival player must not switch game mode through chat"
+    );
+
+    // Public commands still work for survival players.
+    send_play(
+        &mut steve,
+        sbk::Packet::Chat(sbk::Chat {
+            message: String::from("/seed"),
+        }),
+    )
+    .await;
+    let seen = read_until(&mut steve, 200, |packet| {
+        matches!(
+            packet,
+            ClientboundPacket::Play(cbk::Packet::Chat(chat)) if chat.message.contains("Seed:")
+        )
+    })
+    .await;
+    assert!(seen.iter().any(|packet| matches!(
+        packet,
+        ClientboundPacket::Play(cbk::Packet::Chat(chat)) if chat.message.contains("4242")
+    )));
+    server.shutdown().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "takes about 65 seconds; run with --ignored to verify long play sessions"]
+async fn long_play_session_outlives_login_timeout_and_cleans_up() {
+    let server = ServerHandle::start(creative_config()).await.unwrap();
+    let addr = server.local_addr();
+    let (mut steve, _login, _spawn) = connect_player(addr, "Steve").await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(65);
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            break;
+        }
+        if tokio::time::timeout(remaining, next_packet(&mut steve))
+            .await
+            .is_err()
+        {
+            break;
+        }
+    }
+    assert_eq!(
+        server.online_players(),
+        1,
+        "player must stay online past the old 60 second login timeout"
+    );
+
+    // Dropping the socket removes the player and frees the name for a reconnect.
+    drop(steve);
+    let mut removed = false;
+    for _ in 0..50 {
+        if server.online_players() == 0 {
+            removed = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(removed, "dropped connection must remove the player");
+    let (steve2, login2, _spawn2) = connect_player(addr, "Steve").await;
+    assert!(login2.entity_id > 0);
+    assert_eq!(server.online_players(), 1);
+    drop(steve2);
+    server.shutdown().await.unwrap();
+}

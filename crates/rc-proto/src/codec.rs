@@ -12,7 +12,9 @@ pub const MAX_STRING_BYTES: usize = MAX_STRING_CHARS * 4;
 pub const MAX_PACKET_SIZE: usize = 2 * 1024 * 1024;
 /// Upper bound for any single array or byte-array length field.
 pub const MAX_ARRAY_LEN: usize = 2 * 1024 * 1024;
-const MAX_NBT_DEPTH: usize = 512;
+/// Matches `rc-nbt`'s nesting limit. The skipper is recursive, so a small
+/// limit keeps hostile nested NBT far away from thread stack limits.
+const MAX_NBT_DEPTH: usize = 64;
 
 /// Borrowed cursor over a packet payload.
 #[derive(Clone, Debug)]

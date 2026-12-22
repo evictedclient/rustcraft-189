@@ -74,7 +74,7 @@ This map tracks crate owners, public entry points, and integration state. Update
 - `ServerConfig`, `ServerHandle` (Tokio TCP dedicated server), `IntegratedServer` (loopback server on `127.0.0.1:0` for single-player), `build_chunk_packet`, `offline_uuid`.
 - Protocol 47 status/legacy ping/login/play, chunk streaming, movement validation, block dig/place, chat, commands, autosave/shutdown save.
 - Binary `rustcraft-server`.
-- 5 unit + 9 integration + 1 doc test. Custom split `Wire` handles concurrent read/write; no `rc-entity` integration yet.
+- 5 unit + 11 integration + 1 ignored long-session + 1 doc test. Custom split `Wire` handles concurrent read/write; handshake/login timeouts only, keep-alive governs Play; non-creative placement validates the server-side hotbar item; admin commands need creative/spectator; no `rc-entity` integration yet.
 
 ## rc-client
 

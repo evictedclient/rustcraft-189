@@ -12,11 +12,12 @@ A native Rust reimplementation of Minecraft Java Edition 1.8.9 (protocol 47), in
 
 ### Verified on this machine (2026-12-22)
 
-- `cargo test --workspace`: **463 passed, 0 failed, 4 ignored** (the ignored tests need a GPU adapter or the git-ignored `reference/` assets; see `cargo test --workspace -- --ignored` for the GPU test).
+- `cargo test --workspace`: **465 passed, 0 failed, 5 ignored** (ignored tests need a GPU adapter, git-ignored `reference/` assets or `RC_VANILLA_WORLD`, or the 65-second server session test; run them with `cargo test --workspace -- --ignored`).
+- `rc-server` long-session test (`--ignored`, run manually): a player stays online for 65 seconds, disconnects cleanly and can reconnect with the same name.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - `cargo fmt --all -- --check`: clean.
 - `rustcraft --self-test`: **PASS** (25 chunks, 453 ticks, walked 2.47 blocks with 0 server corrections, block break and place confirmed by the server, chat echo, world saved).
-- The actual `rustcraft.exe` GUI was launched once for 10 seconds against an unreachable server: the real 1.8.9 JAR was found, a Vulkan adapter was selected, renderer pipelines initialized, and the connection error screen was reached. **No screenshot, mouse/keyboard input, or gameplay was visually checked.**
+- The actual `rustcraft.exe` GUI was launched once by the client agent for 10 seconds against an unreachable server: the real 1.8.9 JAR was found, a Vulkan adapter was selected, renderer pipelines initialized, and the connection error screen was reached (agent-reported, no stored script). **No screenshot, mouse/keyboard input, or gameplay was visually checked.**
 
 ## Workspace
 
@@ -83,7 +84,7 @@ On Windows PowerShell use `$env:RUSTCRAFT_CLIENT_JAR = "C:\..."`. Without any 1.
 rustcraft-server --bind 127.0.0.1 --port 25565 --world worlds/default --max-players 20 --motd "RustCraft 1.8.9"
 ```
 
-Useful flags: `--seed <i64>`, `--view-distance <2-16>`, `--gamemode survival|creative|adventure|spectator`, `--difficulty <0-3>`, `--online-mode`, `--no-compression`, `--in-memory`. The default bind address is `0.0.0.0`, so use `--bind 127.0.0.1` for local-only testing. Offline mode is the default. `--online-mode` enables Mojang session verification and encryption; that path has unit coverage for the encryption request step but has not been tested against a live Mojang session.
+Useful flags: `--seed <i64>`, `--view-distance <2-16>`, `--gamemode survival|creative|adventure|spectator`, `--difficulty <0-3>`, `--online-mode`, `--no-compression`, `--in-memory`. The default bind address is `0.0.0.0`, so use `--bind 127.0.0.1` for local-only testing. Offline mode is the default. `--online-mode` enables Mojang session verification and encryption; that path has unit coverage for the encryption request step but has not been tested against a live Mojang session. Admin chat commands (`/time set`, `/gamemode`, `/tp`) are restricted to creative and spectator players until a real operator list exists; `/seed`, `/list` and `/help` work for everyone. Play sessions stay open under keep-alive supervision; handshake and login use short timeouts only.
 
 ## Known limitations
 

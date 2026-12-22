@@ -980,7 +980,25 @@ impl ServerCore {
         let Some(face) = Direction::from_index(p.direction as usize) else {
             return;
         };
-        let item = p.held_item;
+        let eye = player.eye();
+        let mode = player.game_mode;
+        let player_pos = player.pos;
+        let hotbar = player.hotbar;
+        // Creative may place any registered block. Other modes use the
+        // server's authoritative hotbar slot and only accept the packet when
+        // it matches what the client claims to be holding.
+        let item = if mode == GameMode::Creative {
+            p.held_item
+        } else {
+            let slot = player.held();
+            if slot.count <= 0
+                || slot.item_id != p.held_item.item_id
+                || slot.damage != p.held_item.damage
+            {
+                return;
+            }
+            slot
+        };
         if item.item_id <= 0 || item.count <= 0 {
             return;
         }
@@ -993,10 +1011,6 @@ impl ServerCore {
         }
         let meta = (item.damage.rem_euclid(16)) as u8;
         let placed = BlockState::new(block_id, meta);
-        let eye = player.eye();
-        let mode = player.game_mode;
-        let player_pos = player.pos;
-        let hotbar = player.hotbar;
         if !Self::reach_ok(eye, p.location, mode) {
             return;
         }
@@ -1100,6 +1114,10 @@ impl ServerCore {
         let Some(player) = self.players.get_mut(&entity_id) else {
             return;
         };
+        // Only creative players may overwrite inventory slots from the client.
+        if player.game_mode != GameMode::Creative {
+            return;
+        }
         if !(0..45).contains(&slot) {
             return;
         }
@@ -1139,6 +1157,25 @@ impl ServerCore {
     fn handle_command(&mut self, entity_id: i32, command: &str) {
         let mut parts = command.split_whitespace();
         let name = parts.next().unwrap_or("").to_ascii_lowercase();
+        // Destructive world/player commands need creative or spectator mode
+        // until a real operator list exists.
+        if matches!(
+            name.as_str(),
+            "time" | "gamemode" | "gm" | "tp" | "teleport"
+        ) {
+            let allowed = self
+                .players
+                .get(&entity_id)
+                .map(|player| matches!(player.game_mode, GameMode::Creative | GameMode::Spectator))
+                .unwrap_or(false);
+            if !allowed {
+                self.system_message(
+                    entity_id,
+                    "You do not have permission to use this command (switch to creative first).",
+                );
+                return;
+            }
+        }
         match name.as_str() {
             "seed" => {
                 let seed = self.world.seed();
