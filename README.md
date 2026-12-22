@@ -2,34 +2,41 @@
 
 A native Rust reimplementation of Minecraft Java Edition 1.8.9 (protocol 47), including a client, an integrated single-player mode, and a standalone dedicated server.
 
-> **Status:** active development. This is not yet feature-complete. See [FEATURE_PARITY.md](FEATURE_PARITY.md) for the item-by-item list with test evidence. No Mojang code, assets, or mappings are stored in this repository.
+> **Status:** working vertical slice, NOT feature-complete and NOT yet verified against the official Java client or server. See [FEATURE_PARITY.md](FEATURE_PARITY.md) for the item-by-item list with test evidence. No Mojang code, assets, or mappings are stored in this repository.
 
-## Goals
+## What works today
 
-- Native Rust client and server. No Java runtime, JNI bridge, or modified Mojang client.
-- Protocol 47 compatibility with vanilla 1.8.9 clients and servers.
-- Vanilla world generation, physics, combat, redstone, and saving behaviour.
-- Loaded textures, language files, sounds, and models from a legitimate Minecraft 1.8.9 installation or a resource pack.
-- Better chunk throughput, memory use, and frame pacing through Rust, `wgpu`, and multithreading.
+- **Single-player and multiplayer client** (`rustcraft`): title, address, connecting, pause and chat screens; 20 TPS player movement with 1.8.9 physics; chunk streaming from the integrated or a remote server; block breaking and placing; hotbar; HUD, chat, F3 debug overlay; wgpu 1.8.9 block rendering with a real resource pack or a built-in fallback pack; positional audio through rodio.
+- **Dedicated server** (`rustcraft-server`): protocol 47 status and legacy ping, offline-mode login (online-mode code path exists but live Mojang authentication is unverified), join sequence, chunk streaming, movement validation, block edits, chat, basic commands, world saving in Anvil format.
+- **Libraries**: NBT/Anvil region files, 1.8.9 world generation and lighting, movement/collision physics, entity simulation, inventories/crafting/furnace/enchanting/effects, protocol-47 codecs, resource-pack reading, CPU meshing and wgpu renderer, audio, and cross-crate parity tests and benchmarks.
+
+### Verified on this machine (2026-12-22)
+
+- `cargo test --workspace`: **463 passed, 0 failed, 4 ignored** (the ignored tests need a GPU adapter or the git-ignored `reference/` assets; see `cargo test --workspace -- --ignored` for the GPU test).
+- `cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- `cargo fmt --all -- --check`: clean.
+- `rustcraft --self-test`: **PASS** (25 chunks, 453 ticks, walked 2.47 blocks with 0 server corrections, block break and place confirmed by the server, chat echo, world saved).
+- The actual `rustcraft.exe` GUI was launched once for 10 seconds against an unreachable server: the real 1.8.9 JAR was found, a Vulkan adapter was selected, renderer pipelines initialized, and the connection error screen was reached. **No screenshot, mouse/keyboard input, or gameplay was visually checked.**
 
 ## Workspace
 
 | Crate | Binary | Responsibility |
 | --- | --- | --- |
-| `rc-core` | library | Shared coordinates, AABB collision, protocol types, embedded 1.8.9 registries |
+| `rc-core` | library | Coordinates, AABB collision, protocol types, embedded 1.8.9 registries |
 | `rc-nbt` | library | NBT tags, gzip/zlib encoding, Anvil `.mca` region files |
-| `rc-world` | library | Chunk storage, terrain and structure generation, lighting, block ticks, world saves |
-| `rc-physics` | library | 1.8.9 movement, collision, swimming, sneaking, knockback |
-| `rc-proto` | library | Protocol 47 packets, framing, compression, AES/CFB8 encryption, authentication helpers |
-| `rc-entity` | library | Mobs, AI, pathfinding, projectiles, item entities |
-| `rc-game` | library | Inventories, crafting, combat, enchantments, effects, redstone and block behaviour |
-| `rc-resources` | library | Reads assets from a legitimate client JAR, asset index, or resource pack |
-| `rc-render` | library | `wgpu` chunk renderer, sky, fog, entities, particles, UI primitives |
-| `rc-audio` | library | Positional sound, music, resource-pack audio |
-| `rc-server` | `rustcraft-server` | Standalone dedicated server and reusable integrated-server engine |
-| `rc-client` | `rustcraft` | Window, input, menus, HUD, single-player, multiplayer, authentication |
+| `rc-world` | library | Chunk storage, terrain/biome/cave/ore/vegetation generation, lighting, block ticks, world saves |
+| `rc-physics` | library | 1.8.9 movement, collision, swimming, sneaking, raycasting, knockback |
+| `rc-proto` | library | Protocol 47 packets, framing, compression, AES/CFB8 encryption, auth helpers |
+| `rc-entity` | library | Entity kinds, managers, mobs and simple AI, items, XP, projectiles, boats, TNT |
+| `rc-game` | library | Inventories, crafting, furnace, enchanting, anvil, potions and status effects |
+| `rc-resources` | library | Reads assets from a client JAR, official assets index, or resource pack |
+| `rc-render` | library | CPU atlas/mesher/UI plus wgpu 0.19 chunk, sky, outline and UI pipelines |
+| `rc-audio` | library | Sound registry, positional sound, music ticker, rodio playback |
+| `rc-server` | `rustcraft-server` | Dedicated Tokio server and loopback integrated server |
+| `rc-client` | `rustcraft` | Window, input, menus, HUD, single-player, multiplayer, self-test |
+| `rc-parity-tests` | library | Cross-crate integration tests, evidence report, criterion benchmarks |
 
-## Build
+## Build and run
 
 Requirements: Rust 1.80 or newer, a Cargo-compatible C linker on Windows (MSVC toolchain), and network access for the first dependency fetch.
 
@@ -37,34 +44,56 @@ Requirements: Rust 1.80 or newer, a Cargo-compatible C linker on Windows (MSVC t
 cargo build --release -p rc-client -p rc-server
 ```
 
-Binaries land in `target/release/` as `rustcraft` and `rustcraft-server` (`.exe` on Windows).
+Binaries land in `target/release/` as `rustcraft` and `rustcraft-server` (`.exe` on Windows). For a quick local build use `cargo build -p rc-client -p rc-server` and `target/debug/`.
 
-Run the tests for one crate while developing:
+Headless end-to-end check (no window, no GPU, no audio device needed):
 
 ```bash
-cargo test -p rc-world
-cargo test -p rc-proto
+cargo run -p rc-client -- --self-test --username Tester
+```
+
+Single-player (uses the built-in fallback texture/font if no 1.8.9 assets are found):
+
+```bash
+cargo run --release -p rc-client -- --username Player --world worlds/default
+```
+
+Join a server directly:
+
+```bash
+cargo run --release -p rc-client -- --username Player --server 127.0.0.1:25565
 ```
 
 ## Assets
 
-RustCraft ships no Minecraft art or audio. Point it at a legitimate Java Edition 1.8.9 installation or extracted asset tree:
+RustCraft ships no Minecraft art or audio. It loads them at runtime from your own legitimate Java Edition 1.8.9 installation, official asset tree, or a resource pack. Sources are auto-detected, or pass `--assets <path>`:
 
 ```bash
 export RUSTCRAFT_CLIENT_JAR=/path/to/.minecraft/versions/1.8.9/1.8.9.jar
 export RUSTCRAFT_ASSETS_DIR=/path/to/.minecraft/assets   # optional; needed for sounds and language files
+export RUSTCRAFT_RESOURCE_PACKS=/path/to/resourcepacks  # optional overlay packs
 cargo run --release -p rc-client
 ```
 
-On Windows PowerShell use `$env:RUSTCRAFT_CLIENT_JAR = "C:\..."`. Without the required texture assets the client explains where to put them and exits; it never downloads Mojang assets itself.
+On Windows PowerShell use `$env:RUSTCRAFT_CLIENT_JAR = "C:\..."`. Without any 1.8.9 assets the client generates a small built-in procedural texture and font pack so it still runs (with placeholder visuals). It never downloads Mojang assets itself.
 
 ## Dedicated server
 
 ```bash
-rustcraft-server --world worlds/default --port 25565 --max-players 20 --online-mode false
+rustcraft-server --bind 127.0.0.1 --port 25565 --world worlds/default --max-players 20 --motd "RustCraft 1.8.9"
 ```
 
-`--online-mode true` verifies Mojang session-server authentication for online clients. Offline mode exists for local development and LAN play with `online-mode=false` servers.
+Useful flags: `--seed <i64>`, `--view-distance <2-16>`, `--gamemode survival|creative|adventure|spectator`, `--difficulty <0-3>`, `--online-mode`, `--no-compression`, `--in-memory`. The default bind address is `0.0.0.0`, so use `--bind 127.0.0.1` for local-only testing. Offline mode is the default. `--online-mode` enables Mojang session verification and encryption; that path has unit coverage for the encryption request step but has not been tested against a live Mojang session.
+
+## Known limitations
+
+- Not verified against a vanilla 1.8.9 client or server. Packet layouts follow open protocol data (`PrismarineJS/minecraft-data`) and decompiled reference behaviour, but no packet capture comparison exists yet.
+- Terrain generation is deterministic and 1.8.9-style, but seed-for-seed parity with Java has not been proven; Nether/End, villages, strongholds, mineshafts and other large structures are missing.
+- No redstone, pistons, hoppers, brewing, villager trading, enchanting/anvil UI, container screens, player-data files, or server-side mob spawning.
+- Client visuals: gradient sky only (no sun/moon/clouds/weather), entities draw as line boxes, hotbar items draw as coloured swatches, animated textures are not supported. The GUI has not been visually inspected or interacted with in an automated test.
+- Online-mode login in the client is not implemented; connecting to an online-mode server reports a clear error.
+- The client currently loads chunks and generates single-player chunks in a way that can hitch while streaming.
+- Benchmarks exist (`cargo bench -p rc-parity-tests`) but have not been compared against Java 1.8.9.
 
 ## Reference material
 

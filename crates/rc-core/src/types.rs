@@ -1,4 +1,4 @@
-use crate::{BlockPos, registry::block_registry};
+use crate::{registry::block_registry, BlockPos};
 use serde::{Deserialize, Serialize};
 
 pub const BLOCK_AIR: u16 = 0;
@@ -8,7 +8,9 @@ pub const BLOCK_AIR: u16 = 0;
 /// 1.8.9 has no global palette. The numeric id and metadata are the wire and
 /// save format, so keeping them in one register-sized value is both compact and
 /// exact.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
 #[serde(transparent)]
 pub struct BlockState(pub u16);
 
@@ -48,7 +50,10 @@ impl BlockState {
     /// True for blocks with a full-cube, solid collision box.
     #[inline]
     pub fn is_solid(self) -> bool {
-        block_registry().by_id(self.id()).map(|b| b.solid).unwrap_or(false)
+        block_registry()
+            .by_id(self.id())
+            .map(|b| b.solid)
+            .unwrap_or(false)
     }
 
     /// Convenience: the registry definition for this state's block id.

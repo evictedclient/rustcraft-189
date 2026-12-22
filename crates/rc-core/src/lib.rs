@@ -10,10 +10,9 @@ pub mod registry;
 pub mod types;
 
 pub use aabb::Aabb;
-pub use coords::{BlockPos, ChunkPos, floor_div, floor_mod};
+pub use coords::{floor_div, floor_mod, BlockPos, ChunkPos};
 pub use registry::{
-    BiomeDef, BlockDef, BlockRegistry, ItemDef, ItemRegistry, Registry, Variation,
-    biome_registry, block_registry, item_registry, recipes_json, BLOCKS_JSON, ITEMS_JSON,
-    BIOMES_JSON, RECIPES_JSON,
+    biome_registry, block_registry, item_registry, recipes_json, BiomeDef, BlockDef, BlockRegistry,
+    ItemDef, ItemRegistry, Registry, Variation, BIOMES_JSON, BLOCKS_JSON, ITEMS_JSON, RECIPES_JSON,
 };
 pub use types::{BlockAccess, BlockState, Difficulty, Direction, GameMode, BLOCK_AIR};

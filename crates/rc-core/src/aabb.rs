@@ -69,7 +69,10 @@ impl Aabb {
     /// Grow equally on both sides by the given amounts.
     #[inline]
     pub fn grow(self, x: f64, y: f64, z: f64) -> Self {
-        Self::new(self.min - DVec3::new(x, y, z), self.max + DVec3::new(x, y, z))
+        Self::new(
+            self.min - DVec3::new(x, y, z),
+            self.max + DVec3::new(x, y, z),
+        )
     }
 
     #[inline]
@@ -118,7 +121,12 @@ impl Aabb {
 /// Returns the allowed signed offset (same sign as `delta`, or 0) and the
 /// direction of the face hit. Matches vanilla `AxisAlignedBB.calculateX/Y/Z`
 /// including its 1e-7 expansion: boxes that only touch do not block movement.
-pub fn clip_axis(world: &dyn BlockAccess, bbox: Aabb, delta: f64, axis: usize) -> (f64, Option<Direction>) {
+pub fn clip_axis(
+    world: &dyn BlockAccess,
+    bbox: Aabb,
+    delta: f64,
+    axis: usize,
+) -> (f64, Option<Direction>) {
     if delta == 0.0 {
         return (0.0, None);
     }
@@ -128,7 +136,8 @@ pub fn clip_axis(world: &dyn BlockAccess, bbox: Aabb, delta: f64, axis: usize) -
         1 => DVec3::new(0.0, delta, 0.0),
         _ => DVec3::new(0.0, 0.0, delta),
     });
-    let swept = Aabb::new(bbox.min.min(moved.min), bbox.max.max(moved.max)).grow(1.0e-7, 1.0e-7, 1.0e-7);
+    let swept =
+        Aabb::new(bbox.min.min(moved.min), bbox.max.max(moved.max)).grow(1.0e-7, 1.0e-7, 1.0e-7);
 
     // Vanilla expands only the swept direction by epsilon; the slight extra
     // expansion on the other axes keeps boundary-touching blocks out.
@@ -224,7 +233,11 @@ pub fn clip_axis(world: &dyn BlockAccess, bbox: Aabb, delta: f64, axis: usize) -
 
 /// Resolve a movement vector against block collision in vanilla 1.8.9 order:
 /// Y first, then X, then Z. Returns the allowed movement and per-axis hits.
-pub fn clip_move(world: &dyn BlockAccess, bbox: Aabb, delta: DVec3) -> (DVec3, [Option<Direction>; 3]) {
+pub fn clip_move(
+    world: &dyn BlockAccess,
+    bbox: Aabb,
+    delta: DVec3,
+) -> (DVec3, [Option<Direction>; 3]) {
     let (dy, hit_y) = clip_axis(world, bbox, delta.y, 1);
     let mut moved_box = bbox.offset(DVec3::new(0.0, dy, 0.0));
     let (dx, hit_x) = clip_axis(world, moved_box, delta.x, 0);
@@ -282,7 +295,10 @@ mod tests {
         let a = Aabb::new(DVec3::ZERO, DVec3::ONE);
         assert!(a.intersects(Aabb::new(DVec3::splat(0.5), DVec3::splat(1.5))));
         assert!(!a.intersects(Aabb::new(DVec3::splat(1.0), DVec3::splat(2.0))));
-        assert!(a.touches_floor(Aabb::new(DVec3::new(0.25, -1.0, 0.25), DVec3::new(0.75, 0.0, 0.75))));
+        assert!(a.touches_floor(Aabb::new(
+            DVec3::new(0.25, -1.0, 0.25),
+            DVec3::new(0.75, 0.0, 0.75)
+        )));
     }
 
     #[test]

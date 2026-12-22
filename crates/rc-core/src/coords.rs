@@ -129,7 +129,10 @@ impl ChunkPos {
 
     #[inline]
     pub fn region_local(self) -> (usize, usize) {
-        (floor_mod(self.x, 32) as usize, floor_mod(self.z, 32) as usize)
+        (
+            floor_mod(self.x, 32) as usize,
+            floor_mod(self.z, 32) as usize,
+        )
     }
 }
 
@@ -139,8 +142,14 @@ mod tests {
 
     #[test]
     fn negative_chunk_coordinates_floor() {
-        assert_eq!(ChunkPos::containing(BlockPos::new(-1, 0, -16)), ChunkPos::new(-1, -1));
-        assert_eq!(ChunkPos::containing(BlockPos::new(-17, 0, 15)), ChunkPos::new(-2, 0));
+        assert_eq!(
+            ChunkPos::containing(BlockPos::new(-1, 0, -16)),
+            ChunkPos::new(-1, -1)
+        );
+        assert_eq!(
+            ChunkPos::containing(BlockPos::new(-17, 0, 15)),
+            ChunkPos::new(-2, 0)
+        );
         assert_eq!(floor_mod(-1, 16), 15);
         assert_eq!(floor_mod(-16, 16), 0);
     }
@@ -153,7 +162,10 @@ mod tests {
             BlockPos::new(29_999_984, 255, -29_999_984),
             BlockPos::new(12_345, 100, -54_321),
         ] {
-            assert_eq!(BlockPos::from_protocol_position(pos.to_protocol_position()), pos);
+            assert_eq!(
+                BlockPos::from_protocol_position(pos.to_protocol_position()),
+                pos
+            );
         }
     }
 }

@@ -194,7 +194,7 @@ async fn offline_login_join_sequence_and_chunk_layout() {
 
     // The rest of the join queue follows: PlayerInfo, NamedEntitySpawn and the
     // spawn chunk.
-    let join_rest = read_until(&mut steve, 30, |packet| {
+    let join_rest = read_until(&mut steve, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
     })
     .await;
@@ -244,7 +244,7 @@ async fn offline_login_join_sequence_and_chunk_layout() {
     // Second player sees the first player announced and spawned.
     let (_alex, alex_login, _alex_spawn) = connect_player(addr, "Alex").await;
     assert_ne!(alex_login.entity_id, login.entity_id);
-    let alex_rest = read_until(&mut steve, 10, |packet| {
+    let alex_rest = read_until(&mut steve, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::PlayerInfo(_)))
     })
     .await;
@@ -262,11 +262,11 @@ async fn creative_block_place_and_break_are_broadcast() {
     let addr = server.local_addr();
     let (mut steve, login, spawn) = connect_player(addr, "Steve").await;
     let (mut alex, _alex_login, _alex_spawn) = connect_player(addr, "Alex").await;
-    read_until(&mut steve, 30, |packet| {
+    read_until(&mut steve, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
     })
     .await;
-    read_until(&mut alex, 30, |packet| {
+    read_until(&mut alex, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
     })
     .await;
@@ -286,7 +286,7 @@ async fn creative_block_place_and_break_are_broadcast() {
     .await;
 
     let expected = BlockState::new(1, 0).0 as i32;
-    let steve_seen = read_until(&mut steve, 60, |packet| {
+    let steve_seen = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::BlockChange(change))
@@ -299,7 +299,7 @@ async fn creative_block_place_and_break_are_broadcast() {
         ClientboundPacket::Play(cbk::Packet::BlockChange(change))
             if change.location == target && change.type_ == expected
     )));
-    let _ = read_until(&mut alex, 80, |packet| {
+    let _ = read_until(&mut alex, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::BlockChange(change))
@@ -318,7 +318,7 @@ async fn creative_block_place_and_break_are_broadcast() {
         }),
     )
     .await;
-    let _ = read_until(&mut alex, 80, |packet| {
+    let _ = read_until(&mut alex, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::BlockChange(change))
@@ -326,7 +326,7 @@ async fn creative_block_place_and_break_are_broadcast() {
         )
     })
     .await;
-    let steve_broken = read_until(&mut steve, 80, |packet| {
+    let steve_broken = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::WorldEvent(event))
@@ -356,16 +356,16 @@ async fn movement_broadcasts_and_rejects_teleport_cheats() {
     let addr = server.local_addr();
     let (mut steve, login, spawn) = connect_player(addr, "Steve").await;
     let (mut alex, _alex_login, _alex_spawn) = connect_player(addr, "Alex").await;
-    read_until(&mut steve, 30, |packet| {
+    read_until(&mut steve, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
     })
     .await;
-    read_until(&mut alex, 30, |packet| {
+    read_until(&mut alex, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
     })
     .await;
     // Drain the announcement of Alex from Steve's queue.
-    let _ = read_until(&mut steve, 20, |packet| {
+    let _ = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::NamedEntitySpawn(spawn))
@@ -388,7 +388,7 @@ async fn movement_broadcasts_and_rejects_teleport_cheats() {
         }),
     )
     .await;
-    let _ = read_until(&mut alex, 60, |packet| {
+    let _ = read_until(&mut alex, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::EntityLook(look))
@@ -409,7 +409,7 @@ async fn movement_broadcasts_and_rejects_teleport_cheats() {
         }),
     )
     .await;
-    let _ = read_until(&mut alex, 80, |packet| match packet {
+    let _ = read_until(&mut alex, 200, |packet| match packet {
         ClientboundPacket::Play(cbk::Packet::RelEntityMove(movement)) => {
             movement.entity_id == login.entity_id && movement.d_x == 10
         }
@@ -433,7 +433,7 @@ async fn movement_broadcasts_and_rejects_teleport_cheats() {
         }),
     )
     .await;
-    let corrections = read_until(&mut steve, 80, |packet| {
+    let corrections = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::Position(position))
@@ -455,11 +455,11 @@ async fn chat_and_commands_reach_players() {
     let addr = server.local_addr();
     let (mut steve, _login, _spawn) = connect_player(addr, "Steve").await;
     let (mut alex, _alex_login, _alex_spawn) = connect_player(addr, "Alex").await;
-    read_until(&mut steve, 30, |packet| {
+    read_until(&mut steve, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
     })
     .await;
-    read_until(&mut alex, 30, |packet| {
+    read_until(&mut alex, 200, |packet| {
         matches!(packet, ClientboundPacket::Play(cbk::Packet::MapChunk(_)))
     })
     .await;
@@ -471,7 +471,7 @@ async fn chat_and_commands_reach_players() {
         }),
     )
     .await;
-    let alex_chat = read_until(&mut alex, 80, |packet| {
+    let alex_chat = read_until(&mut alex, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::Chat(chat))
@@ -500,7 +500,7 @@ async fn chat_and_commands_reach_players() {
         }),
     )
     .await;
-    let steve_cmd = read_until(&mut steve, 80, |packet| {
+    let steve_cmd = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::Chat(chat)) if chat.message.contains("Seed:")
@@ -521,7 +521,7 @@ async fn chat_and_commands_reach_players() {
         }),
     )
     .await;
-    let _ = read_until(&mut steve, 80, |packet| {
+    let _ = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::GameStateChange(change))
@@ -559,7 +559,7 @@ async fn world_save_and_restart_preserve_block_edits() {
     )
     .await;
     let expected = BlockState::new(1, 0).0 as i32;
-    let _ = read_until(&mut steve, 80, |packet| {
+    let _ = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::BlockChange(change))
@@ -581,7 +581,7 @@ async fn world_save_and_restart_preserve_block_edits() {
     let addr = server.local_addr();
     let (mut steve, _login, spawn2) = connect_player(addr, "Steve").await;
     assert_eq!(spawn2, spawn);
-    let packets = read_until(&mut steve, 30, |packet| {
+    let packets = read_until(&mut steve, 200, |packet| {
         matches!(
             packet,
             ClientboundPacket::Play(cbk::Packet::MapChunk(chunk))

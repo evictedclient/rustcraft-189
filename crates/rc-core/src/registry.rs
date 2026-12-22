@@ -107,7 +107,10 @@ impl BlockDef {
     }
 
     pub fn is_liquid(&self) -> bool {
-        matches!(self.name.as_str(), "water" | "flowing_water" | "lava" | "flowing_lava")
+        matches!(
+            self.name.as_str(),
+            "water" | "flowing_water" | "lava" | "flowing_lava"
+        )
     }
 
     pub fn is_plant(&self) -> bool {
@@ -128,7 +131,13 @@ impl BlockDef {
             || self.is_liquid()
             || matches!(
                 self.name.as_str(),
-                "tallgrass" | "deadbush" | "yellow_flower" | "red_flower" | "double_plant" | "brown_mushroom" | "red_mushroom"
+                "tallgrass"
+                    | "deadbush"
+                    | "yellow_flower"
+                    | "red_flower"
+                    | "double_plant"
+                    | "brown_mushroom"
+                    | "red_mushroom"
             )
     }
 }
@@ -180,7 +189,8 @@ pub struct BlockRegistry {
 
 impl BlockRegistry {
     fn load() -> Self {
-        let raw: Vec<RawBlock> = serde_json::from_str(BLOCKS_JSON).expect("embedded blocks.json is valid");
+        let raw: Vec<RawBlock> =
+            serde_json::from_str(BLOCKS_JSON).expect("embedded blocks.json is valid");
         let max_id = raw.iter().map(|b| b.id).max().unwrap_or(0) as usize;
         let mut by_id = vec![None; max_id + 1];
         let mut by_name = HashMap::with_capacity(raw.len());
@@ -255,7 +265,8 @@ pub struct ItemRegistry {
 
 impl ItemRegistry {
     fn load(blocks: &BlockRegistry) -> Self {
-        let raw: Vec<RawItem> = serde_json::from_str(ITEMS_JSON).expect("embedded items.json is valid");
+        let raw: Vec<RawItem> =
+            serde_json::from_str(ITEMS_JSON).expect("embedded items.json is valid");
         let mut by_id = HashMap::with_capacity(raw.len());
         let mut by_name = HashMap::with_capacity(raw.len());
         let mut block_for_item = HashMap::new();
@@ -388,7 +399,8 @@ pub struct BiomeRegistry {
 
 impl BiomeRegistry {
     fn load() -> Self {
-        let raw: Vec<RawBiome> = serde_json::from_str(BIOMES_JSON).expect("embedded biomes.json is valid");
+        let raw: Vec<RawBiome> =
+            serde_json::from_str(BIOMES_JSON).expect("embedded biomes.json is valid");
         let max_id = raw.iter().map(|b| b.id).max().unwrap_or(0) as usize;
         let mut by_id = vec![None; max_id + 1];
         let mut by_name = HashMap::with_capacity(raw.len());
@@ -447,7 +459,11 @@ impl Registry {
         let blocks = BlockRegistry::load();
         let items = ItemRegistry::load(&blocks);
         let biomes = BiomeRegistry::load();
-        Self { blocks, items, biomes }
+        Self {
+            blocks,
+            items,
+            biomes,
+        }
     }
 
     pub fn blocks(&self) -> &BlockRegistry {
