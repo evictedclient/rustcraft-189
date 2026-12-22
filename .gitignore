@@ -1,0 +1,35 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Local reference material (official JARs, mappings, decompiled code, datasets)
+/reference/
+
+# Isolated agent worktrees
+/.worktrees/
+
+# Runtime data, logs and local worlds
+/run/
+/worlds/
+*.log
+RUSTCRAFT_ASSETS/
+
+# Secrets and local configuration
+.env
+.env.*
+cookies.json
+cookie.txt
+client_secret.json
+token.pickle
+token.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

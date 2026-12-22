@@ -1,0 +1,44 @@
+[package]
+name = "rc-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rustcraft"
+path = "src/main.rs"
+
+[lib]
+name = "rc_client"
+path = "src/lib.rs"
+
+[dependencies]
+rc-core.workspace = true
+rc-nbt.workspace = true
+rc-world.workspace = true
+rc-physics.workspace = true
+rc-proto.workspace = true
+rc-entity.workspace = true
+rc-game.workspace = true
+rc-resources.workspace = true
+rc-render.workspace = true
+rc-audio.workspace = true
+rc-server.workspace = true
+anyhow.workspace = true
+bytemuck.workspace = true
+clap.workspace = true
+futures.workspace = true
+glam.workspace = true
+pollster.workspace = true
+rand.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+wgpu.workspace = true
+winit.workspace = true

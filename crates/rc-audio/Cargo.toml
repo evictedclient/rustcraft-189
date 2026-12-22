@@ -1,0 +1,14 @@
+[package]
+name = "rc-audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+rc-core.workspace = true
+rc-resources.workspace = true
+anyhow.workspace = true
+rodio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
