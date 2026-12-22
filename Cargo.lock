@@ -2401,9 +2401,11 @@ name = "rc-audio"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "glam",
  "rc-core",
  "rc-resources",
  "rodio",
+ "tempfile",
  "thiserror 1.0.69",
  "tracing",
 ]
@@ -2456,11 +2458,15 @@ dependencies = [
 name = "rc-entity"
 version = "0.1.0"
 dependencies = [
+ "glam",
  "rand 0.8.8",
  "rc-core",
+ "rc-game",
  "rc-physics",
+ "rc-world",
  "thiserror 1.0.69",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -2558,16 +2564,16 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "glam",
  "rand 0.8.8",
  "rc-core",
- "rc-entity",
- "rc-game",
- "rc-nbt",
  "rc-physics",
  "rc-proto",
  "rc-world",
+ "reqwest",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 1.0.69",
  "tokio",
  "tracing",
