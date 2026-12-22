@@ -13,6 +13,7 @@ members = [
     "crates/rc-audio",
     "crates/rc-server",
     "crates/rc-client",
+    "crates/rc-parity-tests",
 ]
 
 [workspace.package]

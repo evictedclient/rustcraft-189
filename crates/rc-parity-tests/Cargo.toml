@@ -1,0 +1,37 @@
+[package]
+name = "rc-parity-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "rc_parity_tests"
+path = "src/lib.rs"
+
+[dependencies]
+rc-core.workspace = true
+
+[dev-dependencies]
+rc-audio.workspace = true
+rc-entity.workspace = true
+rc-game.workspace = true
+rc-nbt.workspace = true
+rc-physics.workspace = true
+rc-proto.workspace = true
+rc-render.workspace = true
+rc-resources.workspace = true
+rc-server.workspace = true
+rc-world.workspace = true
+anyhow.workspace = true
+criterion.workspace = true
+glam.workspace = true
+rand.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+
+[[bench]]
+name = "parity"
+harness = false
