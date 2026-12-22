@@ -27,7 +27,10 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
-        run: cargo test --workspace --all-targets -- --test-threads=4
+        # Criterion benches are built by the clippy step and run with `cargo bench`, not `cargo test --all-targets`.
+        run: cargo test --workspace --lib --bins --tests -- --test-threads=4
+      - name: Check benchmarks compile
+        run: cargo check --workspace --benches
       - name: Build release binaries
         run: cargo build --release -p rc-client -p rc-server
       - name: Upload binaries
