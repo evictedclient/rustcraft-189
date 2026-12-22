@@ -8,6 +8,12 @@ license.workspace = true
 [dependencies]
 rc-core.workspace = true
 rc-physics.workspace = true
+rc-game.workspace = true
+glam.workspace = true
 rand.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+rc-world.workspace = true
