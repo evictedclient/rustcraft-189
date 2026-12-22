@@ -18,3 +18,7 @@ thiserror.workspace = true
 tracing.workspace = true
 wgpu.workspace = true
 winit.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+zip.workspace = true
