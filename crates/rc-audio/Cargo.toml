@@ -8,7 +8,11 @@ license.workspace = true
 [dependencies]
 rc-core.workspace = true
 rc-resources.workspace = true
+glam.workspace = true
 anyhow.workspace = true
 rodio.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
