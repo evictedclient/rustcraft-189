@@ -1,5 +1,6 @@
 # Rust build output
 /target/
+/target-*/
 **/*.rs.bk
 
 # Local reference material (official JARs, mappings, decompiled code, datasets)
