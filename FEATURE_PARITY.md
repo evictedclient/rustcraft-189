@@ -111,7 +111,7 @@ Legend: `[x]` implemented and checked by a test or observed run; `[~]` partial; 
 
 - [~] Parallel chunk generation and meshing - parallel generation tested in `rc-world`; client meshing not on a worker pool
 - [~] Benchmark suite - criterion benches for chunk generation, lighting, meshing, physics tick, NBT and chunk packet codec compiled and ran; no comparison against Java 1.8.9 yet
-- [ ] Windows, Linux and macOS release builds - CI workflow is configured for all three; only Windows local builds observed so far
+- [x] Windows, Linux and macOS release builds - CI run 51203299896 built release `rustcraft` and `rustcraft-server` and uploaded artifacts on ubuntu-latest, windows-latest and macos-latest
 - [ ] Packaging and release workflow
 
 ## Verification

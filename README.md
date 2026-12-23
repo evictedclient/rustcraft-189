@@ -10,11 +10,13 @@ A native Rust reimplementation of Minecraft Java Edition 1.8.9 (protocol 47), in
 - **Dedicated server** (`rustcraft-server`): protocol 47 status and legacy ping, offline-mode login (online-mode code path exists but live Mojang authentication is unverified), join sequence, chunk streaming, movement validation, block edits, chat, basic commands, world saving in Anvil format.
 - **Libraries**: NBT/Anvil region files, 1.8.9 world generation and lighting, movement/collision physics, entity simulation, inventories/crafting/furnace/enchanting/effects, protocol-47 codecs, resource-pack reading, CPU meshing and wgpu renderer, audio, and cross-crate parity tests and benchmarks.
 
-### Verified on this machine (2026-12-22)
+### Verified (2026-12-22)
+
+- **GitHub Actions CI passed on `ubuntu-latest`, `windows-latest` and `macos-latest`** for commit `811605b` (run 51203299896): format check, clippy `-D warnings`, tests, benchmark compile check, release builds of `rustcraft` and `rustcraft-server`, and artifact upload.
 
 - `cargo test --workspace`: **465 passed, 0 failed, 5 ignored** (ignored tests need a GPU adapter, git-ignored `reference/` assets or `RC_VANILLA_WORLD`, or the 65-second server session test; run them with `cargo test --workspace -- --ignored`).
 - `rc-server` long-session test (`--ignored`, run manually): a player stays online for 65 seconds, disconnects cleanly and can reconnect with the same name.
-- `cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- `cargo clippy --workspace --all-targets -- -D warnings`: clean on Windows locally and on all three CI platforms.
 - `cargo fmt --all -- --check`: clean.
 - `rustcraft --self-test`: **PASS** (25 chunks, 453 ticks, walked 2.47 blocks with 0 server corrections, block break and place confirmed by the server, chat echo, world saved).
 - The actual `rustcraft.exe` GUI was launched once by the client agent for 10 seconds against an unreachable server: the real 1.8.9 JAR was found, a Vulkan adapter was selected, renderer pipelines initialized, and the connection error screen was reached (agent-reported, no stored script). **No screenshot, mouse/keyboard input, or gameplay was visually checked.**

@@ -37,7 +37,7 @@ Newest entries are at the top. Each entry records what changed and how it was ch
 - `cargo fmt --all -- --check`: clean (after formatting `rc-core` and other crates).
 - `rustcraft --self-test`: PASS.
 - Fixed a flaky server integration test that read only 10 packets while chunk streaming could deliver more before the awaited `PlayerInfo`; packet limits raised to 200 and reran `rc-server` tests 3 times green.
-- Earlier GitHub Actions runs failed on formatting, the missing Ubuntu ALSA headers, the macOS stack overflow and the bench target under `cargo test --all-targets`. All four causes are fixed; the run for the fix commit is the one to check in the Actions tab.
+- Earlier GitHub Actions runs failed on formatting, the missing Ubuntu ALSA headers, the macOS stack overflow and the bench target under `cargo test --all-targets`. All four causes are fixed. **GitHub Actions run 51203299896 passed on `ubuntu-latest`, `windows-latest` and `macos-latest` for commit `811605b`**: format, clippy, tests, benchmark compile check, release builds of both binaries and artifact upload.
 
 ## Earlier (2026-12-21 / setup)
 
